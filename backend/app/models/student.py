@@ -56,10 +56,14 @@ class Student(Base):
     @property
     def risk_factors(self):
         """Derive factors dynamically from data."""
+        from sqlalchemy.orm import object_session
+        from app.services.threshold_service import thresholds
+        session = object_session(self)
+        attendance_threshold = thresholds(session)["attendance_alert_threshold"] if session else 60
         factors = []
         if self.has_financial_issue or (self.family_income and self.family_income < 20000):
             factors.append("financial")
-        if self.attendance is not None and self.attendance < 60:
+        if self.attendance is not None and self.attendance < attendance_threshold:
             factors.append("attendance")
         if self.marks is not None and self.marks < 40:
             factors.append("academic")

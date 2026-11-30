@@ -20,3 +20,6 @@ api_router.include_router(copilot.router)
 
 from app.api.routes import support
 api_router.include_router(support.router)
+
+from app.api.routes import workspace
+api_router.include_router(workspace.router)

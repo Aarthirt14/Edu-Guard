@@ -12,7 +12,7 @@ from app.schemas.analytics import DashboardStats, AnalyticsResponse, AIChatReque
 from app.services.analytics_service import get_dashboard_stats, get_analytics, ai_chat
 from app.services.auth_service import get_current_user, require_role
 from app.models.user import User, UserRole
-from app.core.config import settings
+from app.services.threshold_service import thresholds
 
 router = APIRouter(prefix="/analytics", tags=["Analytics"])
 
@@ -29,7 +29,7 @@ def dashboard_stats(
     - Active Interventions
     - Improved After Intervention
     """
-    return get_dashboard_stats(db, settings.HIGH_RISK_THRESHOLD)
+    return get_dashboard_stats(db, thresholds(db)["high_risk_threshold"])
 
 
 @router.get("/", response_model=AnalyticsResponse, summary="Chart data for Analytics page")
@@ -38,7 +38,7 @@ def analytics(
     _: User = Depends(require_role(UserRole.admin)),
 ):
     """Returns data for all 3 charts: risk trend, intervention success, factor distribution."""
-    return get_analytics(db, settings.HIGH_RISK_THRESHOLD)
+    return get_analytics(db, thresholds(db)["high_risk_threshold"])
 
 
 @router.post("/ai-chat", response_model=AIChatResponse, summary="AI assistant endpoint")

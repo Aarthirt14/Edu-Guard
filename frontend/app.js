@@ -5,6 +5,8 @@
 // ===== MOCK DATA (Replaced by API) =====
 
 let highRiskStudents = [];
+let studentListFailed = false;
+let interventionListFailed = false;
 let interventions = [];
 let analyticsData = null;
 let selectedInterventionStudentId = null;
@@ -128,7 +130,10 @@ async function fetchDashboardData(user) {
   }
 
   try {
+    studentListFailed = false;
     const rawStudents = user.role === 'student' ? [] : await fetchAPI('/api/students/high-risk');
+    const badge = document.getElementById("navDashboardBadge");
+    if (badge && user.role === "faculty") badge.textContent = rawStudents.length;
     highRiskStudents = rawStudents.map(s => ({
       id: s.id,
       name: s.name,
@@ -143,11 +148,13 @@ async function fetchDashboardData(user) {
       counselor: null
     }));
   } catch (e) {
+    studentListFailed = true;
     console.error("Failed to fetch high risk students", e);
     highRiskStudents = [];
   }
 
   try {
+    interventionListFailed = false;
     const rawInterventions = user.role === 'student' ? [] : await fetchAPI('/api/interventions/');
     interventions = rawInterventions.map(i => ({
       id: i.id,
@@ -180,6 +187,7 @@ async function fetchDashboardData(user) {
       }
     });
   } catch (e) {
+    interventionListFailed = true;
     console.error("Failed to fetch interventions", e);
     interventions = [];
   }
@@ -233,7 +241,7 @@ const factorMeta = {
 function renderFactors(factors) {
   return factors.map(f => {
     const m = factorMeta[f];
-    return `<div class="risk-factor-icon ${m.cls}" title="${m.label}"><i class="${m.icon}"></i><span class="tooltip">${m.label}</span></div>`;
+    return `<div class="risk-factor-icon ${m.cls}" title="${m.label}"><i class="${m.icon}" aria-hidden="true"></i><span>${m.label}</span><span class="tooltip">${m.label}</span></div>`;
   }).join("");
 }
 
@@ -245,6 +253,7 @@ function getInitials(name) {
 
 function renderAdminTable() {
   const tbody = document.getElementById("adminTableBody");
+  if (studentListFailed) { tbody.innerHTML = '<tr><td colspan="8" role="alert">Records could not load. <button class="btn btn-outline" onclick="retryDashboardLists()">Try again</button></td></tr>'; return; }
   if (!highRiskStudents.length) {
     tbody.innerHTML = `
       <tr>
@@ -294,6 +303,7 @@ function renderAdminTable() {
 
 function renderHighRiskTable() {
   const tbody = document.getElementById("highRiskTableBody");
+  if (studentListFailed) { tbody.innerHTML = '<tr><td colspan="8" role="alert">Records could not load. <button class="btn btn-outline" onclick="retryDashboardLists()">Try again</button></td></tr>'; return; }
   const user = getCurrentUser();
   const isCounselor = user?.role === "counselor";
   const isFaculty = user?.role === "faculty";
@@ -351,6 +361,7 @@ function renderHighRiskTable() {
 
 function renderInterventionsTable() {
   const tbody = document.getElementById("interventionsTableBody");
+  if (interventionListFailed) { tbody.innerHTML = '<tr><td colspan="8" role="alert">Records could not load. <button class="btn btn-outline" onclick="retryDashboardLists()">Try again</button></td></tr>'; return; }
   if (!interventions.length) {
     tbody.innerHTML = `
       <tr>
@@ -498,6 +509,7 @@ async function downloadReport(kind) {
 }
 
 async function loadSettings() {
+  if (getCurrentUser()?.role !== "admin") return;
   try {
     const settings = await fetchAPI('/api/settings/');
     if (!settings) return;
@@ -523,7 +535,7 @@ async function loadSettings() {
 async function saveThresholds() {
   const payload = {
     high_risk_threshold: Number(document.getElementById("highRiskThreshold")?.value || 70),
-    attendance_alert_threshold: Number(document.getElementById("attendanceThreshold")?.value || 60),
+    attendance_alert_threshold: Number(document.getElementById("attendanceThreshold")?.value ?? 60),
     marks_drop_alert_percentage: Number(document.getElementById("marksDropThreshold")?.value || 20),
   };
 
@@ -532,7 +544,10 @@ async function saveThresholds() {
       method: 'PUT',
       body: JSON.stringify(payload),
     });
-    alert("Thresholds saved.");
+    await fetchDashboardData(getCurrentUser());
+    renderAdminTable(); renderHighRiskTable();
+    if (typeof refreshWorkspace === "function") await refreshWorkspace();
+    alert("Thresholds saved and dashboard refreshed.");
   } catch (e) {
     alert("Failed to save thresholds.");
   }
@@ -1523,7 +1538,7 @@ function renderStudentSupportCards() {
     if (latest) {
       counselingEl.innerHTML = `${escapeHtml(latest.counselor_name || "Counselor")} · <span class="text-cyan">${escapeHtml(latest.status || "Active")}</span>`;
     } else {
-      counselingEl.innerHTML = `No session yet · <span class="text-cyan">Pending</span>`;
+      counselingEl.innerHTML = `No session recorded`;
     }
   }
 
@@ -1533,15 +1548,13 @@ function renderStudentSupportCards() {
       const label = escapeHtml(studentFinancialCase.admin_plan_type || "Support Case");
       financialEl.innerHTML = `${label} · <span class="text-cyan">${status}</span>`;
     } else {
-      financialEl.innerHTML = `No case yet · <span class="text-cyan">Pending</span>`;
+      financialEl.innerHTML = `No support case recorded`;
     }
   }
 
   if (academicEl) {
-    const activeCounseling = counselingSessions.some(s => String(s.status || "").toLowerCase() === "active");
-    academicEl.innerHTML = activeCounseling
-      ? `Follow-up with faculty · <span class="text-cyan">Scheduled</span>`
-      : `No academic plan recorded`;
+    const count = typeof workspaceData !== 'undefined' ? workspaceData?.counts?.academic_support : null;
+    academicEl.textContent = count == null ? 'Loading recorded support…' : count ? `${count} open academic support plan(s)` : 'No open academic plan recorded';
   }
 }
 
@@ -2054,6 +2067,8 @@ function showPage(page) {
   const target = document.getElementById("page-" + page);
   if (target) target.classList.add("active");
 
+  if (typeof refreshWorkspace === "function" && page === roleDefaultPage[user?.role]) refreshWorkspace();
+
   // Update nav
   document.querySelectorAll(".nav-item").forEach(el => el.classList.remove("active"));
   document.querySelector(`.nav-item[data-page="${page}"]`)?.classList.add("active");
@@ -2173,6 +2188,14 @@ document.getElementById("sidebarClose")?.addEventListener("click", () => {
 // ===== CHARTS =====
 
 function initCharts() {
+  if (typeof Chart === "undefined") {
+    document.querySelectorAll("canvas").forEach(canvas => {
+      const message = document.createElement("p");
+      message.className = "text-muted"; message.textContent = "Chart library unavailable. Recorded values remain available in the dashboard and reports.";
+      canvas.replaceWith(message);
+    });
+    return;
+  }
   if (typeof Chart === "undefined") return;
   const compactYAxis = {
     ticks: {
@@ -2963,4 +2986,9 @@ async function saveFollowUp(event) {
     await fetchDashboardData(JSON.parse(localStorage.getItem("eduguard_user")));
     renderInterventionsTable();
   } catch (err) { document.getElementById('followUpError').textContent = err.message; }
+}
+
+async function retryDashboardLists() {
+  await fetchDashboardData(getCurrentUser());
+  renderAdminTable(); renderHighRiskTable(); renderInterventionsTable(); renderFacultyTable(); renderCounselorCards();
 }

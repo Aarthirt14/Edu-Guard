@@ -1,3 +1,4 @@
+from app.services.threshold_service import thresholds
 from typing import Any, Dict, List, Optional
 import importlib
 import json
@@ -308,7 +309,7 @@ async def _run_pipeline(db: Session, run_by: User, run_type: str = "weekly") -> 
         return s
 
     def choose_intervention_node(s: Dict[str, Any]) -> Dict[str, Any]:
-        s["actions"] = _choose_actions(s["explained"], threshold=70)
+        s["actions"] = _choose_actions(s["explained"], threshold=thresholds(db)["high_risk_threshold"])
         return s
 
     def agent_reasoning_node(s: Dict[str, Any]) -> Dict[str, Any]:

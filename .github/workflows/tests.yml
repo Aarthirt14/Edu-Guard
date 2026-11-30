@@ -16,3 +16,19 @@ jobs:
       - run: node --check frontend/app.js
 
       - run: node frontend/tests/workflows.cjs
+      - run: node --check frontend/workspace.js
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci --prefix frontend
+      - run: npx --prefix frontend playwright install --with-deps chromium
+      - run: python backend/tests/run_browser.py
+        env:
+          BROWSER_ARTIFACTS: /tmp/eduguard-browser-artifacts
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: role-dashboard-screenshots
+          path: /tmp/eduguard-browser-artifacts

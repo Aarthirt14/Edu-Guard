@@ -8,18 +8,20 @@
   <meta name="description"
     content="AI-driven Student Dropout Prediction and Counseling System focusing on high-risk student intervention" />
   <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="workspace.css" />
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
   <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
 </head>
 
-<body>
-  <div style="background:#16334a;color:#e2edf7;padding:10px 24px;text-align:center;font-size:13px;position:relative;z-index:100">Research prototype · Synthetic training data · Staff review required · Real-world validation pending</div>
+<body class="workspace-app">
+  <a href="#mainContent" class="skip-link">Skip to workspace</a>
+  <div class="prototype-banner">Research prototype · Synthetic models · Staff review required · Real-world validation pending</div>
 
   <div class="app-container">
 
     <!-- ==================== SIDEBAR ==================== -->
     <aside class="sidebar" id="sidebar">
-      <button class="sidebar-close" id="sidebarClose" aria-label="Close sidebar"><i class="fas fa-times"></i></button>
+      <button class="sidebar-close" id="sidebarClose" aria-label="Close sidebar">×</button>
       <div class="sidebar-logo">
         <div class="logo-icon">🛡️</div>
         <h1>Edu<span>Guard</span> AI</h1>
@@ -84,25 +86,19 @@
     </aside>
 
     <!-- ==================== MAIN ==================== -->
-    <main class="main-content">
+    <main class="main-content" id="mainContent" tabindex="-1">
 
       <!-- ===== Top Navbar ===== -->
       <header class="top-navbar">
-        <button class="mobile-toggle" id="mobileToggle" aria-label="Open sidebar"><i class="fas fa-bars"></i></button>
-        <div class="navbar-search">
-          <i class="fas fa-search search-icon"></i>
-          <input type="text" placeholder="Search high-risk students, interventions..." />
-        </div>
+        <button class="mobile-toggle" id="mobileToggle" aria-label="Open sidebar">☰</button>
+        <div class="workspace-breadcrumb"><span>EduGuard /</span><strong id="workspaceRoleLabel">Workspace</strong></div>
         <div class="navbar-actions">
-          <button class="navbar-btn" title="Notifications">
-            <i class="fas fa-bell"></i>
-            <span class="notif-dot"></span>
-          </button>
+          <button class="navbar-btn" id="workspaceInboxButton" data-workspace-action="inbox" aria-label="Open support inbox" title="Support inbox">Inbox</button>
           <button class="navbar-btn ai-assistant-btn" onclick="toggleAIChat()" title="AI Assistant">
             <i class="fas fa-robot"></i> AI Assistant
           </button>
           <button class="navbar-btn" title="Logout" onclick="logout()" style="color:#EF4444;">
-            <i class="fas fa-sign-out-alt"></i>
+            Sign out
           </button>
           <div class="navbar-avatar" id="navbarAvatar" title="Profile">AK</div>
         </div>
@@ -558,8 +554,7 @@
               </div>
               <h3 style="color:var(--accent-secondary);margin-bottom:8px;font-size:20px;">Your Support Overview</h3>
               <p class="risk-explanation">
-                Your support team is monitoring your progress and has enabled personalized assistance for attendance,
-                academics, counseling, and fee planning. Check the sections below for active updates and next steps.
+                Your recorded support plans and conversations appear below. Ask for help if a plan has not yet been arranged.
               </p>
             </div>
           </div>
@@ -569,7 +564,7 @@
         <div class="support-cards-grid mb-3">
           <div class="support-card">
             <div class="support-icon blue"><i class="fas fa-comments"></i></div>
-            <h4>Counseling Assigned</h4>
+            <h4>Counseling Sessions</h4>
             <p id="studentSupportCounseling">No session yet · <span class="text-cyan">Pending</span></p>
           </div>
           <div class="support-card">
@@ -596,7 +591,7 @@
         <div class="two-col-grid mb-3">
           <div class="card">
             <div class="card-header">
-              <h3>My Weekly Action Plan</h3>
+              <h3>Suggested Next Steps</h3>
             </div>
             <div class="card-body" id="studentActionPlanList">
               <div class="text-muted">Action plan will appear based on your active support items.</div>
@@ -1295,15 +1290,15 @@
             <div class="card-body">
               <div class="form-group">
                 <label>High Risk Threshold (Score)</label>
-                <input type="number" id="highRiskThreshold" value="70" min="0" max="100" />
+                <input type="number" id="highRiskThreshold" value="70" min="1" max="100" />
               </div>
               <div class="form-group">
                 <label>Attendance Alert Threshold (%)</label>
                 <input type="number" id="attendanceThreshold" value="60" min="0" max="100" />
               </div>
               <div class="form-group">
-                <label>Marks Drop Alert (%)</label>
-                <input type="number" id="marksDropThreshold" value="20" min="0" max="100" />
+                <label>Marks Drop Alert (percentage points)</label>
+                <input type="number" id="marksDropThreshold" value="20" min="1" max="100" />
               </div>
               <button class="btn btn-primary mt-1" onclick="saveThresholds()"><i class="fas fa-save"></i> Save Thresholds</button>
             </div>
@@ -1341,7 +1336,7 @@
     <div class="modal">
       <div class="modal-header">
         <h3>Upload Attendance / Marks Data</h3>
-        <button class="modal-close" onclick="closeModal('uploadModal')"><i class="fas fa-times"></i></button>
+        <button class="modal-close" onclick="closeModal('uploadModal')">×</button>
       </div>
       <div class="modal-body">
         <div class="form-group">
@@ -1367,7 +1362,7 @@
     <div class="modal">
       <div class="modal-header">
         <h3 id="timelineTitle">Intervention Timeline</h3>
-        <button class="modal-close" onclick="closeModal('timelineModal')"><i class="fas fa-times"></i></button>
+        <button class="modal-close" onclick="closeModal('timelineModal')">×</button>
       </div>
       <div class="modal-body">
         <div class="timeline" id="timelineBody">
@@ -1383,7 +1378,7 @@
     <div class="modal">
       <div class="modal-header">
         <h3 id="counselingScheduleTitle">Schedule Counseling Session</h3>
-        <button class="modal-close" onclick="closeModal('counselingScheduleModal')"><i class="fas fa-times"></i></button>
+        <button class="modal-close" onclick="closeModal('counselingScheduleModal')">×</button>
       </div>
       <div class="modal-body">
         <div class="form-group">
@@ -1415,7 +1410,7 @@
           <h3 id="riskTrendTitle">Risk Trend Details</h3>
           <p class="risk-trend-subtitle" id="riskTrendSubtitle">Live trend diagnostics from weekly records</p>
         </div>
-        <button class="modal-close" onclick="closeModal('riskTrendModal')"><i class="fas fa-times"></i></button>
+        <button class="modal-close" onclick="closeModal('riskTrendModal')">×</button>
       </div>
       <div class="modal-body risk-trend-body">
         <div class="risk-trend-stats">
@@ -1469,7 +1464,7 @@
     <div class="modal">
       <div class="modal-header">
         <h3>Assign New Intervention</h3>
-        <button class="modal-close" onclick="closeModal('interventionModal')"><i class="fas fa-times"></i></button>
+        <button class="modal-close" onclick="closeModal('interventionModal')">×</button>
       </div>
       <div class="modal-body">
         <div class="form-group">
@@ -1510,7 +1505,7 @@
     <div class="modal">
       <div class="modal-header">
         <h3 id="financialPlanTitle">Publish Financial Support Plan</h3>
-        <button class="modal-close" onclick="closeModal('financialPlanModal')"><i class="fas fa-times"></i></button>
+        <button class="modal-close" onclick="closeModal('financialPlanModal')">×</button>
       </div>
       <div class="modal-body">
         <div class="form-group">
@@ -1537,15 +1532,15 @@
   </div>
 
   <!-- ==================== AI CHAT ==================== -->
-  <button class="ai-chat-fab" id="aiChatFab" onclick="toggleAIChat()" title="AI Assistant">
-    <i class="fas fa-robot"></i>
+  <button class="ai-chat-fab" id="aiChatFab" onclick="toggleAIChat()" title="AI Assistant" aria-label="Open AI Assistant">
+    AI
   </button>
 
   <div class="ai-chat-panel" id="aiChatPanel">
     <div class="ai-chat-header">
       <div class="ai-dot"></div>
       <h4>EduGuard AI Assistant</h4>
-      <button class="modal-close" onclick="toggleAIChat()"><i class="fas fa-times"></i></button>
+      <button class="modal-close" onclick="toggleAIChat()">×</button>
     </div>
     <div class="ai-chat-body" id="aiChatBody">
       <div class="chat-msg ai">
@@ -1563,9 +1558,10 @@
     </div>
   </div>
 
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="vendor/chart.umd.js"></script>
   <script src="auth.js?v=14"></script>
-  <script src="app.js?v=16"></script>
+  <script src="app.js?v=17"></script>
+  <script src="workspace.js?v=1"></script>
 
 <dialog id="followUpDialog" style="width:min(560px,90vw);background:#142338;color:#eef5ff;border:1px solid #39728d;border-radius:16px;padding:28px">
   <form onsubmit="saveFollowUp(event)">

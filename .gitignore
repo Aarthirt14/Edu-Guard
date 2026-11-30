@@ -53,3 +53,7 @@ backend/app/ml/data/*.csv
 
 backend/app/ml/candidate-models/
 backend/candidate-models/
+
+# Frontend test dependencies and generated browser artifacts
+node_modules/
+browser-artifacts/
