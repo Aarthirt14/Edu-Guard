@@ -120,3 +120,7 @@ node frontend/tests/workflows.cjs
 ```
 
 These execute the actual upload/request functions with mocked browser/network adapters. They check marks scale, original weeks, configured production URLs, failure handling and server-confirmed support requests; they are not visual browser tests.
+
+## Role dashboard redesign
+
+Admin, counselor, faculty and student dashboards now include role-specific live overviews, mobile layouts, data-quality signals and support actions. Saved alert settings drive triage and reports. See the [dashboard gallery and verification notes](docs/DASHBOARDS.md).

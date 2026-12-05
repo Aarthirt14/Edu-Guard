@@ -13,10 +13,13 @@ from app.schemas.analytics import (DashboardStats, AnalyticsResponse, RiskTrendP
                                    FactorDistribution, InterventionSuccessBreakdown)
 from app.core.config import settings
 
+from app.services.threshold_service import thresholds
+
 logger = logging.getLogger(__name__)
 
 
-def get_dashboard_stats(db: Session, threshold: int = 70) -> DashboardStats:
+def get_dashboard_stats(db: Session, threshold: int = None) -> DashboardStats:
+    threshold = thresholds(db)["high_risk_threshold"] if threshold is None else threshold
     high_risk = db.query(Student).filter(Student.risk_score >= threshold).count()
 
     one_week_ago = datetime.utcnow() - timedelta(days=7)
@@ -41,12 +44,15 @@ def get_dashboard_stats(db: Session, threshold: int = 70) -> DashboardStats:
     )
 
 
-def get_analytics(db: Session, threshold: int = 70) -> AnalyticsResponse:
-    # Risk trend: last 6 months
+def get_analytics(db: Session, threshold: int = None) -> AnalyticsResponse:
+    threshold = thresholds(db)["high_risk_threshold"] if threshold is None else threshold
+    # Risk trend: last 6 calendar months
     months = []
     for i in range(5, -1, -1):
-        dt = datetime.utcnow() - timedelta(days=30 * i)
-        label = dt.strftime("%b")
+        now = datetime.utcnow()
+        ordinal = now.year * 12 + now.month - 1 - i
+        dt = datetime(ordinal // 12, ordinal % 12 + 1, 1)
+        label = dt.strftime("%b %Y")
         count = db.query(func.count(func.distinct(RiskHistory.student_id))).filter(
             RiskHistory.risk_score >= threshold,
             extract("month", RiskHistory.recorded_at) == dt.month,
@@ -56,8 +62,8 @@ def get_analytics(db: Session, threshold: int = 70) -> AnalyticsResponse:
 
     # Factor distribution
     students = db.query(Student).filter(Student.risk_score >= threshold).all()
-    fin = sum(1 for s in students if s.has_financial_issue)
-    att = sum(1 for s in students if s.attendance is not None and s.attendance < 60)
+    fin = sum(1 for s in students if "financial" in s.risk_factors)
+    att = sum(1 for s in students if s.attendance is not None and s.attendance < thresholds(db)["attendance_alert_threshold"])
     acad = sum(1 for s in students if s.marks is not None and s.marks < 40)
     fam = sum(1 for s in students if s.has_family_issue)
 
@@ -86,9 +92,10 @@ async def ai_chat(message: str, db: Session) -> str:
     Calls Anthropic Claude API with live DB context.
     Falls back to rule-based responses if no API key.
     """
+    threshold = thresholds(db)["high_risk_threshold"]
     # Build context from live data
-    high_risk = db.query(Student).filter(Student.risk_score >= 70).order_by(Student.risk_score.desc()).limit(5).all()
-    no_intervention = db.query(Student).filter(Student.risk_score >= 70).all()
+    high_risk = db.query(Student).filter(Student.risk_score >= threshold).order_by(Student.risk_score.desc()).limit(5).all()
+    no_intervention = db.query(Student).filter(Student.risk_score >= threshold).all()
     active_count = db.query(Intervention).filter(Intervention.status == InterventionStatus.active).count()
 
     context = f"""You are EduGuard AI, an assistant for a student dropout prevention system.
@@ -105,11 +112,11 @@ Answer concisely and factually. Focus on actionable advice for counselors and ad
         msg_lower = message.lower()
         if any(w in msg_lower for w in ["who", "which", "student", "list"]):
             names = ", ".join(f"{s.name} ({s.risk_score:.0f})" for s in high_risk)
-            return f"Top high-risk students right now: <strong>{names}</strong>. All have risk scores above 70."
+            return f"Top high-risk students right now: <strong>{names}</strong>. Scores meet the configured alert threshold of {threshold}."
         if any(w in msg_lower for w in ["intervention", "assign", "action"]):
             return f"There are currently <strong>{active_count} active interventions</strong>. I recommend prioritising students with 3+ risk factors and no assigned intervention."
         if any(w in msg_lower for w in ["factor", "cause", "why"]):
-            return "The primary dropout risk factors are: <strong>attendance below 60%</strong> (most common), followed by financial stress, academic decline, and family issues."
+            return "Recorded indicators include attendance, academic performance, financial and family circumstances. These are review signals, not established causes of withdrawal."
         return f"Based on current data, I'm tracking <strong>{len(no_intervention)} high-risk students</strong>. {active_count} have active interventions. Would you like details on a specific student or factor?"
 
     # Real Anthropic call

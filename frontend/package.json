@@ -1,0 +1,6 @@
+{
+  "name": "eduguard-dashboard-checks",
+  "private": true,
+  "scripts": {"test": "node tests/workflows.cjs", "test:browser": "node tests/browser.cjs"},
+  "devDependencies": {"playwright": "1.65.1"}
+}

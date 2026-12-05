@@ -19,7 +19,7 @@ from app.services.student_service import (get_high_risk_students, get_student_by
 from app.services.auth_service import get_current_user, require_role
 from app.models.user import User, UserRole
 from app.ml.model import predict_risk
-from app.core.config import settings
+from app.services.threshold_service import thresholds, risk_level
 from app.services.access import ensure_student_access
 
 router = APIRouter(prefix="/students", tags=["Students"])
@@ -49,7 +49,7 @@ def high_risk_students(
     if current_user.role == UserRole.student:
         from fastapi import HTTPException
         raise HTTPException(403, "Student accounts cannot list other students")
-    t = threshold if threshold is not None else settings.HIGH_RISK_THRESHOLD
+    t = threshold if threshold is not None else thresholds(db)["high_risk_threshold"]
     return get_high_risk_students(
         db, t,
         class_filter=class_filter,
@@ -165,7 +165,10 @@ def predict(
 @router.get("/{student_id}/prediction", summary="Versioned prediction and feature sensitivities")
 def prediction_detail(student_id: str, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
     student = ensure_student_access(db, current_user, student_id)
-    return student.prediction or {"risk_score": None, "mode": "not_scored", "validation_status": "not_validated"}
+    result = dict(student.prediction or {"risk_score": None, "mode": "not_scored", "validation_status": "not_validated"})
+    threshold = thresholds(db)["high_risk_threshold"]
+    result.update(risk_level=risk_level(student.risk_score, threshold), alert_threshold=threshold)
+    return result
 
 
 @router.get("/me/profile", response_model=StudentOut, summary="Current student's linked profile")

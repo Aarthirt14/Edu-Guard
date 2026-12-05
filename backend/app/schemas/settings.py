@@ -1,13 +1,13 @@
 """
 app/schemas/settings.py — System settings schemas
 """
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 
 class ThresholdUpdate(BaseModel):
-    high_risk_threshold: int
-    attendance_alert_threshold: int
-    marks_drop_alert_percentage: int
+    high_risk_threshold: int = Field(ge=1, le=100)
+    attendance_alert_threshold: int = Field(ge=0, le=100)
+    marks_drop_alert_percentage: int = Field(ge=1, le=100)
 
 
 class NotificationUpdate(BaseModel):
